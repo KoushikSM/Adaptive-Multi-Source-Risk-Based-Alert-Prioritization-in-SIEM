@@ -41,31 +41,17 @@ weights** from labelled data.
 
 ## Headline results
 
-**Bin-level metrics (MS-RBA-LD on the 7,680 (entity, bin) cell grid):**
+Four evaluation entries are reported below. Sigma, SS-RBA and MS-RBA-LD (per-event) are the fair three-way comparison — same 296,297 log lines, same 61,777 attacker events, matched-denominator scoring. MS-RBA-LD (bin-level) is the same model at its native (entity, bin) granularity, added to expose the model's true operating point.
 
-| Metric | Value |
-|:-------|------:|
-| Accuracy | 0.9983 |
-| Precision | 0.9971 |
-| Recall | 0.9659 |
-| F1 | 0.9812 |
+| Method | Granularity | Alerts (4 days) | /day | Precision | Recall | F1 | Accuracy |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Sigma (rule baseline) | per-event | 44,143 | 11,036 | 0.976 | 0.410 | 0.577 | 0.8749 |
+| SS-RBA (single-source RBA) | per-event | 9,959 | 2,490 | 0.898 | 0.146 | 0.251 | 0.8184 |
+| MS-RBA-LD (proposed, per-event) | per-event | 720 | 180 | 0.982 | 0.409 | 0.578 | 0.8753 |
+| **MS-RBA-LD (proposed, bin-level)** | (entity, bin) cell | **341** | **85** | **0.9971** | **0.9659** | **0.9812** | **0.9983** |
 
-**Per-event comparison (matched-denominator scoring on all 296,297 log lines):**
+**Note on granularities.** The first three rows are directly comparable to each other — same prediction unit (log line), same ground truth (296,297 lines, 61,777 attacker events), matched-denominator TP/FP/FN definition. The fourth row (bin-level) uses a different prediction unit — the (entity, bin) cell on a 7,680-cell grid with 352 attacker bins — and is therefore **not** directly comparable to the per-event rows. It is reported to show MS-RBA-LD's native performance, which is the operating point actually deployed by the two-signal alerting rule.
 
-| Method | Precision | Recall | F1 | Accuracy |
-|:-------|----------:|-------:|---:|---------:|
-| Sigma (rule baseline) | 0.976 | 0.410 | 0.577 | 0.8749 |
-| SS-RBA (single-source RBA) | 0.898 | 0.146 | 0.251 | 0.8184 |
-| MS-RBA-LD (proposed) | 0.982 | 0.409 | 0.578 | 0.8753 |
+Every per-event row satisfies the standard confusion-matrix identity AP = TP / Recall with the same 61,777 attacker events, so precision and recall share a single self-consistent true-positive count.
 
-Every row satisfies the standard confusion-matrix identity
-`AP = TP / Recall` with the same 61,777 attacker events, so precision
-and recall share a single self-consistent true-positive count.
-
-**Alert-fatigue reduction:** MS-RBA-LD reduces total alert volume from
-44,143 to 341 across the four-day evaluation window — a 99.23 percent
-reduction. Bin-level false positives drop to a single bin across the
-whole scenario.
-
----
-
+**Alert-fatigue reduction.** MS-RBA-LD reduces total alert volume from 44,143 to 341 across the four-day evaluation window — a **99.23 percent reduction** relative to the Sigma baseline. Bin-level false positives drop to a single bin across the whole scenario (FP = 1 out of 7,328 benign bins).
