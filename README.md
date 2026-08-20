@@ -69,4 +69,3 @@ whole scenario.
 
 ---
 
-## Repository layout
