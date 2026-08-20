@@ -1,0 +1,38 @@
+scenario: russellmitchell
+window:
+  start: "2022-01-21T00:00:00Z"
+  end:   "2022-01-25T00:00:00Z"
+
+# Five log sources we fuse for the multi-source RBA
+sources:
+  - name: dns
+    description: DNS queries (inet-firewall dnsmasq)
+  - name: vpn
+    description: OpenVPN session events (vpn host)
+  - name: apache
+    description: Apache web access (intranet_server)
+  - name: auth
+    description: Linux auth.log (intranet_server)
+  - name: audit
+    description: auditd events (intranet_server + internal_share)
+
+# Train/test split for the multi-source model
+split:
+  train_ratio: 0.7
+  # The attack chain plays out on Jan 24. We use the first ~70 percent
+  # (Jan 21 00:00 to Jan 24 02:00 UTC) for training and the rest for test.
+  train_end: "2022-01-24T02:00:00Z"
+
+# Default decay half-life used by Arm 2 (single-source RBA, no learning)
+arm2:
+  decay_half_life_hours: 24.0
+  threshold_percentile: 90.0  # loosened so Arm 2 produces enough alerts to compute recall/F1
+
+# Hyperparameters for Arm 3 (multi-source RBA with learnable decay)
+arm3:
+  optimizer: adam
+  lr: 0.02
+  epochs: 200
+  batch_entities: 32
+  decay_init_hours: 24.0       # starting half-life before learning
+  threshold_percentile: 99.0   # unused; alerts fire on sigmoid >= 0.5

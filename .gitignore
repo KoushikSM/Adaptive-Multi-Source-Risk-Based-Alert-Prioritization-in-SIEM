@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.python-version
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Project outputs
+data/parsed/
+data/labels/
+results/
+*.log
+*.parquet
+*.csv
+
+# OS
+Thumbs.db
+.DS_Store
