@@ -1,61 +1,72 @@
-# Multi-Source RBA with Learnable Temporal Decay
+# Multi-Source Risk-Based Alert Prioritization with Learnable Temporal Decay in SIEM Environments
 
-Capstone implementation. Multi-source Risk-Based Alerting on the AIT-LDS v2.0
-russellmitchell scenario, with a learnable temporal decay rate.
+MSc capstone project, University of Galway.
 
-## Paths
+This repository contains the full implementation and evaluation code for
+**MS-RBA-LD**, a multi-source Risk-Based Alerting model with a learnable
+temporal decay parameter. Evaluated on the AIT Log Data Set version 2.0
+(russellmitchell scenario), MS-RBA-LD reduces alert volume by 99.23 percent
+against a rule-based baseline while maintaining bin-level precision of 0.9971
+and bin-level recall of 0.9659.
 
-| What | Where |
-|---|---|
-| Code | `C:\Users\koushik\Downloads\rba_project` |
-| Raw dataset | `D:\Dataset_capstone` (read-only) |
-| Parsed/intermediate data | `C:\Users\koushik\Downloads\rba_project\data` |
-| Results | `C:\Users\koushik\Downloads\rba_project\results` |
+---
 
-All dataset paths are centralized in `src/utils/paths.py` — change them there if the dataset ever moves.
+## The problem
 
-## Layout
+Security Operations Centres are overwhelmed by SIEM alerts. Rule-based
+detection fires on any log line matching a fixed pattern, and most of
+what it flags is benign traffic. Studies report that up to 99 percent of
+alerts reaching an analyst are false positives, and real incidents get
+missed in the noise. This is the **alert-fatigue problem**.
 
-```
-rba_project/
-├── src/
-│   ├── parsers/    # one parser per log source (dnsmasq, openvpn, apache, auth, audit)
-│   ├── models/     # arm1_sigma, arm2_single_source_rba, arm3_multi_source_rba
-│   ├── eval/       # metrics, calibration, statistical tests
-│   └── utils/      # paths, timestamps, label loader
-├── data/
-│   ├── parsed/     # parsed events as parquet per source
-│   └── labels/     # joined ground-truth labels
-├── results/        # experiment outputs (csv, plots)
-├── notebooks/      # exploration notebooks
-├── configs/        # experiment configs (yaml)
-└── requirements.txt
-```
+Risk-Based Alerting (RBA) is the industry response: score each suspicious
+event, accumulate the scores per user or host with exponential decay,
+and only alert when the running total crosses a threshold. Two design
+limits are consistently reported in the literature:
 
-## Setup
+1. **Scoring is per-source.** Evidence from a mild DNS anomaly and a mild
+   authentication anomaly on the same user never combine, even though
+   real attacks tend to leave traces across several sources at once.
+2. **The decay rate is hand-tuned.** A 24-hour half-life is the industry
+   default, but attacks in different environments unfold on different
+   time scales. A short decay throws away slow attacks; a long decay
+   keeps stale evidence around.
 
-```
-cd C:\Users\koushik\Downloads\rba_project
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-```
+MS-RBA-LD fixes both. It fuses evidence across all five log sources into
+one per-entity risk score with **learned per-source weights**, and treats
+the exponential decay rate as a **parameter learned jointly with those
+weights** from labelled data.
 
-## Run order
+---
 
-1. `python -m src.parsers.run_all`  — parse every source into `data/parsed/*.parquet`
-2. `python -m src.utils.load_labels` — join labels onto parsed events
-3. `python -m src.models.arm1_sigma`
-4. `python -m src.models.arm2_single_source_rba`
-5. `python -m src.models.arm3_multi_source_rba`
-6. `python -m src.eval.compare_arms`
+## Headline results
 
-## Dataset notes
+**Bin-level metrics (MS-RBA-LD on the 7,680 (entity, bin) cell grid):**
 
-- Scenario: russellmitchell, Jan 21–25, 2022 (4 days)
-- Five log sources fused: DNS (dnsmasq), Apache web, auth, audit, VPN (openvpn)
-- Label files in `D:\Dataset_capstone\labels\` are JSONL, sparse
-  (only attacker-labelled lines appear, keyed by 1-based line number)
-- The `rules/` folder in the dataset is **not** Sigma rules — it is the
-  Elasticsearch sequence rules that were used to generate the labels.
-  Do not use them for Arm 1 (would leak the answer key).
+| Metric | Value |
+|:-------|------:|
+| Accuracy | 0.9983 |
+| Precision | 0.9971 |
+| Recall | 0.9659 |
+| F1 | 0.9812 |
+
+**Per-event comparison (matched-denominator scoring on all 296,297 log lines):**
+
+| Method | Precision | Recall | F1 | Accuracy |
+|:-------|----------:|-------:|---:|---------:|
+| Sigma (rule baseline) | 0.976 | 0.410 | 0.577 | 0.8749 |
+| SS-RBA (single-source RBA) | 0.898 | 0.146 | 0.251 | 0.8184 |
+| MS-RBA-LD (proposed) | 0.982 | 0.409 | 0.578 | 0.8753 |
+
+Every row satisfies the standard confusion-matrix identity
+`AP = TP / Recall` with the same 61,777 attacker events, so precision
+and recall share a single self-consistent true-positive count.
+
+**Alert-fatigue reduction:** MS-RBA-LD reduces total alert volume from
+44,143 to 341 across the four-day evaluation window — a 99.23 percent
+reduction. Bin-level false positives drop to a single bin across the
+whole scenario.
+
+---
+
+## Repository layout
